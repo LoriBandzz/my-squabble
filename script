@@ -992,161 +992,161 @@ lockPadBtn.TextSize = 9
 Instance.new("UICorner", lockPadBtn).CornerRadius = UDim.new(0, 6)
 
 lockPadBtn.MouseButton1Click:Connect(function()
-	    padLocked = not padLocked
-	    lockPadBtn.Text = padLocked and "🔒 LOCKED" or "🔓 DRAG PAD"
-	    lockPadBtn.TextColor3 = padLocked and C.accent or Color3.fromRGB(255, 210, 80)
+	padLocked = not padLocked
+	lockPadBtn.Text = padLocked and "🔒 LOCKED" or "🔓 DRAG PAD"
+	lockPadBtn.TextColor3 = padLocked and C.accent or Color3.fromRGB(255, 210, 80)
 end)
 
 local padTouchInput, moveVector = nil, Vector3.zero
 local padDraggingMove, padDragStart, padStartPos = false, nil, nil
 
 local function updateTrackpadThumb(inputPos)
-	    local center = trackpadBase.AbsolutePosition + (trackpadBase.AbsoluteSize / 2)
-	    local offset = Vector2.new(inputPos.X - center.X, inputPos.Y - center.Y)
-	    local dist = offset.Magnitude
-	    local maxDist = padRadius - 6
-	    local clampedOffset = (dist > maxDist) and (offset.Unit * maxDist) or offset
-	    thumbKnob.Position = UDim2.new(0.5, clampedOffset.X - knobRadius, 0.5, clampedOffset.Y - knobRadius)
-	    local norm = clampedOffset / maxDist
-	    moveVector = (norm.Magnitude < 0.08) and Vector3.zero or Vector3.new(norm.X, 0, norm.Y)
+	local center = trackpadBase.AbsolutePosition + (trackpadBase.AbsoluteSize / 2)
+	local offset = Vector2.new(inputPos.X - center.X, inputPos.Y - center.Y)
+	local dist = offset.Magnitude
+	local maxDist = padRadius - 6
+	local clampedOffset = (dist > maxDist) and (offset.Unit * maxDist) or offset
+	thumbKnob.Position = UDim2.new(0.5, clampedOffset.X - knobRadius, 0.5, clampedOffset.Y - knobRadius)
+	local norm = clampedOffset / maxDist
+	moveVector = (norm.Magnitude < 0.08) and Vector3.zero or Vector3.new(norm.X, 0, norm.Y)
 end
 
 trackConn(trackpadBase.InputBegan:Connect(function(input)
-	    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-		        if not padLocked then
-			            padDraggingMove = true
-			            padTouchInput = input
-			            padDragStart = input.Position
-			            padStartPos = trackpadBase.Position
-			        elseif not padTouchInput then
-			            padTouchInput = input
-			            updateTrackpadThumb(input.Position)
-			        end
-		    end
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if not padLocked then
+			padDraggingMove = true
+			padTouchInput = input
+			padDragStart = input.Position
+			padStartPos = trackpadBase.Position
+		elseif not padTouchInput then
+			padTouchInput = input
+			updateTrackpadThumb(input.Position)
+		end
+	end
 end))
 
 trackConn(UserInputService.InputChanged:Connect(function(input)
-	    if input == padTouchInput then
-		        if padDraggingMove and padDragStart and padStartPos then
-			            local delta = input.Position - padDragStart
-			            trackpadBase.Position = UDim2.new(padStartPos.X.Scale, padStartPos.X.Offset + delta.X, padStartPos.Y.Scale, padStartPos.Y.Offset + delta.Y)
-			        else
-			            updateTrackpadThumb(input.Position)
-			        end
-		    end
+	if input == padTouchInput then
+		if padDraggingMove and padDragStart and padStartPos then
+			local delta = input.Position - padDragStart
+			trackpadBase.Position = UDim2.new(padStartPos.X.Scale, padStartPos.X.Offset + delta.X, padStartPos.Y.Scale, padStartPos.Y.Offset + delta.Y)
+		else
+			updateTrackpadThumb(input.Position)
+		end
+	end
 end))
 
 trackConn(UserInputService.InputEnded:Connect(function(input)
-	    if input == padTouchInput then
-		        padDraggingMove = false
-		        padTouchInput = nil
-		        moveVector = Vector3.zero
-		        thumbKnob.Position = UDim2.new(0.5, -knobRadius, 0.5, -knobRadius)
-		    end
+	if input == padTouchInput then
+		padDraggingMove = false
+		padTouchInput = nil
+		moveVector = Vector3.zero
+		thumbKnob.Position = UDim2.new(0.5, -knobRadius, 0.5, -knobRadius)
+	end
 end))
 
 RunService:BindToRenderStep("TNTTrackpadMove", Enum.RenderPriority.Character.Value + 5, function()
-	    if moveVector.Magnitude > 0 then
-		        local character = LocalPlayer.Character
-		        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		        if humanoid and humanoid.Health > 0 then humanoid:Move(moveVector, true) end
-		    end
+	if moveVector.Magnitude > 0 then
+		local character = LocalPlayer.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 then humanoid:Move(moveVector, true) end
+	end
 end)
 
 -- ===== Electro Hub Tapper Logic =====
 local function processCircle(circleButton)
-	    local absolutePos = circleButton.AbsolutePosition
-	    local absoluteSize = circleButton.AbsoluteSize
-	    local targetX = absolutePos.X + (absoluteSize.X / 2)
-	    local targetY = absolutePos.Y + (absoluteSize.Y / 2)
-	    if scatterToggle then
-		        targetX = targetX + math.random(-scatterRadius, scatterRadius)
-		        targetY = targetY + math.random(-scatterRadius, scatterRadius)
-		    end
-	    pcall(function()
-		        local objects = LocalPlayer.PlayerGui:GetGuiObjectsAtPosition(targetX, targetY)
-		        for _, obj in ipairs(objects) do
-			            if (obj:IsA("TextButton") or obj:IsA("ImageButton") or obj:IsA("GuiButton"))
-				                and obj ~= circle1 and obj ~= circle2 and obj ~= controlHub then
-				                local eventsToFire = {"Activated", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "TouchTap", "InputBegan"}
-				                for _, eventName in ipairs(eventsToFire) do
-					                    if typeof(firesignal) == "function" then pcall(function() firesignal(obj[eventName]) end) end
-					                    if typeof(getconnections) == "function" then
-						                        pcall(function()
-							                            for _, conn in ipairs(getconnections(obj[eventName])) do conn:Fire() end
-							                        end)
-						                    end
-					                end
-				            end
-			        end
-		        if VirtualInputManager then
-			            pcall(function()
-				                VirtualInputManager:SendTouchEvent(0, targetX, targetY, true)
-				                VirtualInputManager:SendTouchEvent(0, targetX, targetY, false)
-				            end)
-			            if typeof(firetouchtap) == "function" then pcall(function() firetouchtap(targetX, targetY, 0) end) end
-			        end
-		    end)
+	local absolutePos = circleButton.AbsolutePosition
+	local absoluteSize = circleButton.AbsoluteSize
+	local targetX = absolutePos.X + (absoluteSize.X / 2)
+	local targetY = absolutePos.Y + (absoluteSize.Y / 2)
+	if scatterToggle then
+		targetX = targetX + math.random(-scatterRadius, scatterRadius)
+		targetY = targetY + math.random(-scatterRadius, scatterRadius)
+	end
+	pcall(function()
+		local objects = LocalPlayer.PlayerGui:GetGuiObjectsAtPosition(targetX, targetY)
+		for _, obj in ipairs(objects) do
+			if (obj:IsA("TextButton") or obj:IsA("ImageButton") or obj:IsA("GuiButton"))
+				and obj ~= circle1 and obj ~= circle2 and obj ~= controlHub then
+				local eventsToFire = {"Activated", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "TouchTap", "InputBegan"}
+				for _, eventName in ipairs(eventsToFire) do
+					if typeof(firesignal) == "function" then pcall(function() firesignal(obj[eventName]) end) end
+					if typeof(getconnections) == "function" then
+						pcall(function()
+							for _, conn in ipairs(getconnections(obj[eventName])) do conn:Fire() end
+						end)
+					end
+				end
+			end
+		end
+		if VirtualInputManager then
+			pcall(function()
+				VirtualInputManager:SendTouchEvent(0, targetX, targetY, true)
+				VirtualInputManager:SendTouchEvent(0, targetX, targetY, false)
+			end)
+			if typeof(firetouchtap) == "function" then pcall(function() firetouchtap(targetX, targetY, 0) end) end
+		end
+	end)
 end
 
 local activeConnection = RunService.RenderStepped:Connect(function(dt)
-	    if not masterEnabled then return end
-	    timeSinceLastClick = timeSinceLastClick + dt
-	    local interval = 1 / math.max(1, currentCPS)
-	    if timeSinceLastClick >= interval then
-		        timeSinceLastClick = 0
-		        task.defer(function()
-			            if linkTappers then
-				                processCircle(circle1)
-				                processCircle(circle1)
-				            else
-				                processCircle(circle1)
-				                processCircle(circle2)
-				            end
-			        end)
-		    end
+	if not masterEnabled then return end
+	timeSinceLastClick = timeSinceLastClick + dt
+	local interval = 1 / math.max(1, currentCPS)
+	if timeSinceLastClick >= interval then
+		timeSinceLastClick = 0
+		task.defer(function()
+			if linkTappers then
+				processCircle(circle1)
+				processCircle(circle1)
+			else
+				processCircle(circle1)
+				processCircle(circle2)
+			end
+		end)
+	end
 end)
 
 masterButton.MouseButton1Click:Connect(function()
-	    masterEnabled = not masterEnabled
-	    if masterEnabled then
-		        masterButton.Text = "MASTER: ON"
-		        masterButton.TextColor3 = C.green
-		        masterButton.BackgroundColor3 = C.btnOn
-		    else
-		        masterButton.Text = "MASTER: OFF"
-		        masterButton.TextColor3 = C.red
-		        masterButton.BackgroundColor3 = Color3.fromRGB(50, 40, 60)
-		    end
-	    applyTransparency(circle1, baseTransparency)
-	    applyTransparency(circle2, baseTransparency)
+	masterEnabled = not masterEnabled
+	if masterEnabled then
+		masterButton.Text = "MASTER: ON"
+		masterButton.TextColor3 = C.green
+		masterButton.BackgroundColor3 = C.btnOn
+	else
+		masterButton.Text = "MASTER: OFF"
+		masterButton.TextColor3 = C.red
+		masterButton.BackgroundColor3 = Color3.fromRGB(50, 40, 60)
+	end
+	applyTransparency(circle1, baseTransparency)
+	applyTransparency(circle2, baseTransparency)
 end)
 
 getgenv().TNTCrashCleanup = function()
-	    masterEnabled = false
-	    linkTappers = false
-	    autoDragToggle = false
-	    autoEscapeToggle = false
-	    autoHeadlockToggle = false
-	    autoStompToggle = false
-	    autoWeightToggle = false
-	    followEnabled = false
-	    lockedTarget = nil
-	    antiDrag = false
-	    antiStomp = false
-	    stopAllMop()
-	    pcall(function() RunService:UnbindFromRenderStep("TNTFollowEngine") end)
-	    pcall(function() RunService:UnbindFromRenderStep("TNTTrackpadMove") end)
-	    if activeConnection then activeConnection:Disconnect() end
-	    for _, conn in ipairs(Connections) do pcall(function() conn:Disconnect() end) end
-	    table.clear(Connections)
-	    if autoDragConn then task.cancel(autoDragConn) end
-	    if autoEscapeConn then task.cancel(autoEscapeConn) end
-	    if autoHeadlockConn then task.cancel(autoHeadlockConn) end
-	    if autoStompConn then task.cancel(autoStompConn) end
-	    if autoWeightConn then task.cancel(autoWeightConn) end
-	    if weightFallDetectorConn then task.cancel(weightFallDetectorConn) end
-	    if ScreenGui then ScreenGui:Destroy() end
+	masterEnabled = false
+	linkTappers = false
+	autoDragToggle = false
+	autoEscapeToggle = false
+	autoHeadlockToggle = false
+	autoStompToggle = false
+	autoWeightToggle = false
+	followEnabled = false
+	lockedTarget = nil
+	antiDrag = false
+	antiStomp = false
+	stopAllMop()
+	pcall(function() RunService:UnbindFromRenderStep("TNTFollowEngine") end)
+	pcall(function() RunService:UnbindFromRenderStep("TNTTrackpadMove") end)
+	if activeConnection then activeConnection:Disconnect() end
+	for _, conn in ipairs(Connections) do pcall(function() conn:Disconnect() end) end
+	table.clear(Connections)
+	if autoDragConn then task.cancel(autoDragConn) end
+	if autoEscapeConn then task.cancel(autoEscapeConn) end
+	if autoHeadlockConn then task.cancel(autoHeadlockConn) end
+	if autoStompConn then task.cancel(autoStompConn) end
+	if autoWeightConn then task.cancel(autoWeightConn) end
+	if weightFallDetectorConn then task.cancel(weightFallDetectorConn) end
+	if ScreenGui then ScreenGui:Destroy() end
 end
 
 updateLayout()
